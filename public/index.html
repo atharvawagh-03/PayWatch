@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PayWatch — Real-time UPI Fraud Detection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: rgba(15, 23, 42, 0.82);
+      --surface-2: rgba(30, 41, 59, 0.55);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --orange: #f97316;
+      --rose: #f43f5e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 15% 10%, rgba(34, 211, 238, 0.12), transparent 40%),
+                  radial-gradient(circle at 85% 0%, rgba(16, 185, 129, 0.10), transparent 35%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 1.75rem 1.25rem 3rem;
+    }
+    .wrap { max-width: 1320px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 0.65rem;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+    h1 {
+      font-size: 2.15rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+    .sub { color: var(--muted); font-size: 0.95rem; margin-top: 0.35rem; }
+    .health-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 0.55rem 0.9rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      padding: 1.4rem;
+    }
+    .card-h {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.55rem;
+      margin-bottom: 1.15rem;
+    }
+    .btn-preset {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.65rem 0.7rem;
+      border-radius: 0.65rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .btn-preset:hover { border-color: var(--cyan); background: rgba(34, 211, 238, 0.1); }
+    .btn-preset span { display: block; color: var(--muted); font-weight: 400; font-size: 0.72rem; margin-top: 0.15rem; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.7rem;
+    }
+    .field { display: flex; flex-direction: column; gap: 0.25rem; }
+    .field.full { grid-column: span 2; }
+    label { font-size: 0.74rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    input, select {
+      background: rgba(7, 11, 20, 0.85);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.55rem 0.7rem;
+      border-radius: 0.55rem;
+      font-size: 0.86rem;
+      font-family: inherit;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--cyan); }
+    .btn-primary {
+      width: 100%;
+      margin-top: 1rem;
+      padding: 0.78rem 1rem;
+      border: none;
+      border-radius: 0.65rem;
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .score-hero {
+      display: grid;
+      grid-template-columns: 190px 1fr;
+      gap: 1.25rem;
+      align-items: center;
+      background: rgba(7, 11, 20, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 0.85rem;
+      padding: 1.15rem;
+      margin-bottom: 1rem;
+    }
+    @media (max-width: 640px) { .score-hero { grid-template-columns: 1fr; } }
+    .gauge {
+      text-align: center;
+      padding: 0.8rem;
+      border-radius: 0.75rem;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+    }
+    .gauge-num { font-size: 2.6rem; font-weight: 800; line-height: 1; }
+    .gauge-label { font-size: 0.72rem; color: var(--muted); margin-top: 0.35rem; text-transform: uppercase; }
+    .pill {
+      display: inline-block;
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .risk-low { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .risk-medium { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .risk-high { background: rgba(249, 115, 22, 0.16); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.35); }
+    .risk-critical { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .reason-list { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.65rem; }
+    .reason-chip {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border);
+      padding: 0.22rem 0.5rem;
+      border-radius: 0.4rem;
+      color: #cbd5e1;
+    }
+    .layers {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    @media (max-width: 700px) { .layers { grid-template-columns: 1fr; } }
+    .layer-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 0.85rem;
+    }
+    .layer-top { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 700; margin-bottom: 0.4rem; }
+    .bar-track { height: 6px; background: rgba(2, 6, 23, 0.7); border-radius: 999px; overflow: hidden; margin: 0.45rem 0; }
+    .bar-fill { height: 100%; background: var(--cyan); transition: width 0.25s ease; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { text-align: left; padding: 0.6rem 0.55rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .btn-sm {
+      padding: 0.28rem 0.55rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      border-radius: 0.4rem;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn-sm:hover { border-color: var(--cyan); }
+    .btn-fraud { border-color: rgba(244, 63, 94, 0.4); color: #fda4af; }
+    .btn-fp { border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+    .two-col { display: grid; grid-template-columns: 1.25fr 0.95fr; gap: 1.5rem; }
+    @media (max-width: 980px) { .two-col { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="brand-tag"><span class="dot"></span> PayWatch v1.0.0 • 3-Layer UPI Fraud Engine</div>
+        <h1>PayWatch Real-Time Fraud Detection</h1>
+        <p class="sub">IQR Statistical Outliers + Isolation Forest Multivariate + Streaming Time-Series Burst Detection</p>
+      </div>
+      <div class="health-pill">
+        <span class="dot"></span>
+        <span id="api-status">API Ready (/api/score)</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Left: Simulator & Form -->
+      <div class="card">
+        <div class="card-h">
+          <span>⚡ Live Transaction Scorer</span>
+          <button class="btn-sm" onclick="resetDemoState()">Reset History</button>
+        </div>
+
+        <div class="preset-grid">
+          <button class="btn-preset" onclick="runPreset('normal')">
+            ✅ Everyday Payment
+            <span>₹280 • Mumbai • QR</span>
+          </button>
+          <button class="btn-preset" onclick="runPreset('elevated')">
+            ⚠️ Elevated Spend
+            <span>₹3,500 • P2P • App</span>
+          </button>
+          <button class="btn-preset" onclick="runPreset('takeover')">
+            🚨 Midnight Takeover
+            <span>₹75,000 • 02:14 AM • Web</span>
+          </button>
+          <button class="btn-preset" onclick="runBurstAttack()">
+            🔥 Velocity Burst (3×)
+            <span>3 × ₹15,000 in 2 mins</span>
+          </button>
+        </div>
+
+        <form id="tx-form" onsubmit="event.preventDefault(); scoreFormTransaction();">
+          <div class="form-grid">
+            <div class="field">
+              <label>Transaction ID</label>
+              <input id="f-txid" value="TXN_LIVE_1001" required>
+            </div>
+            <div class="field">
+              <label>Amount (₹ INR)</label>
+              <input id="f-amount" type="number" step="1" min="1" value="280" required>
+            </div>
+            <div class="field">
+              <label>Sender ID</label>
+              <input id="f-sender" value="U_1042" required>
+            </div>
+            <div class="field">
+              <label>Receiver ID</label>
+              <input id="f-receiver" value="M_105" required>
+            </div>
+            <div class="field">
+              <label>Timestamp</label>
+              <input id="f-ts" value="2026-10-08T14:30:00+05:30" required>
+            </div>
+            <div class="field">
+              <label>Location</label>
+              <input id="f-location" value="Mumbai" required>
+            </div>
+            <div class="field">
+              <label>Device Type</label>
+              <select id="f-device">
+                <option value="Android">Android</option>
+                <option value="iOS">iOS</option>
+                <option value="web">web</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>UPI Channel</label>
+              <select id="f-channel">
+                <option value="QR">QR</option>
+                <option value="app">app</option>
+                <option value="intent_link">intent_link</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Category</label>
+              <select id="f-cat">
+                <option value="groceries">groceries</option>
+                <option value="P2P">P2P</option>
+                <option value="food">food</option>
+                <option value="utilities">utilities</option>
+                <option value="electronics">electronics</option>
+                <option value="gambling">gambling</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Tx Type</label>
+              <select id="f-type">
+                <option value="P2M">P2M</option>
+                <option value="P2P">P2P</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">Score Transaction via /api/score</button>
+        </form>
+      </div>
+
+      <!-- Right: Scoring Output -->
+      <div class="card">
+        <div class="card-h">
+          <span>🛡️ Ensemble Risk Decision</span>
+          <span class="mono" id="res-txid" style="font-size:0.8rem; color:var(--muted);">--</span>
+        </div>
+
+        <div class="score-hero">
+          <div class="gauge">
+            <div id="res-score" class="gauge-num">--</div>
+            <div class="gauge-label">Fraud Score / 100</div>
+          </div>
+          <div>
+            <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
+              <span id="res-risk" class="pill risk-low">--</span>
+              <span class="mono" style="font-size:0.84rem; color:var(--muted);">Decision: <strong id="res-decision" style="color:var(--text);">--</strong></span>
+            </div>
+            <div class="reason-list" id="res-reasons"></div>
+          </div>
+        </div>
+
+        <div class="layers">
+          <div class="layer-box">
+            <div class="layer-top"><span>1. IQR Outlier (30%)</span><span id="l1-flag">--</span></div>
+            <div class="bar-track"><div id="l1-bar" class="bar-fill" style="width:0%"></div></div>
+            <div class="mono" style="font-size:0.75rem; color:var(--muted);">Severity: <span id="l1-score">0.00</span></div>
+          </div>
+          <div class="layer-box">
+            <div class="layer-top"><span>2. Isolation Forest (40%)</span><span id="l2-flag">--</span></div>
+            <div class="bar-track"><div id="l2-bar" class="bar-fill" style="width:0%"></div></div>
+            <div class="mono" style="font-size:0.75rem; color:var(--muted);">Score: <span id="l2-score">0.00</span></div>
+          </div>
+          <div class="layer-box">
+            <div class="layer-top"><span>3. Time Series (30%)</span><span id="l3-flag">--</span></div>
+            <div class="bar-track"><div id="l3-bar" class="bar-fill" style="width:0%"></div></div>
+            <div class="mono" style="font-size:0.75rem; color:var(--muted);">Severity: <span id="l3-score">0.00</span></div>
+          </div>
+        </div>
+
+        <div class="card-h" style="margin-top:0.5rem;">
+          <span>📊 Holdout Evaluation Benchmarks (3,000 Txs, 115 Fraud)</span>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Detector</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>IQR Outlier Alone</td><td>48.9%</td><td>98.3%</td><td>0.653</td><td>0.986</td></tr>
+            <tr><td>Isolation Forest Alone</td><td>52.8%</td><td>40.9%</td><td>0.461</td><td>0.787</td></tr>
+            <tr><td>Time Series Alone</td><td>88.2%</td><td>13.0%</td><td>0.227</td><td>0.565</td></tr>
+            <tr><td><strong>Ensemble (Review ≥ 40)</strong></td><td>36.8%</td><td><strong>98.3%</strong></td><td>0.535</td><td><strong>0.974</strong></td></tr>
+            <tr><td><strong>Ensemble (Escalate ≥ 70)</strong></td><td><strong>90.2%</strong></td><td>40.0%</td><td>0.554</td><td><strong>0.974</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <!-- Flagged Transactions Queue -->
+      <div class="card">
+        <div class="card-h">
+          <span>🚩 Flagged Transactions &amp; Analyst Review Queue</span>
+          <span class="mono" id="flagged-count" style="font-size:0.8rem; color:var(--muted);">0 flagged</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>TX ID</th><th>Sender</th><th>Amount</th><th>Score</th><th>Risk</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="flagged-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- API Endpoints -->
+      <div class="card">
+        <div class="card-h"><span>🔌 Live Netlify Serverless API</span></div>
+        <p style="font-size:0.84rem; color:var(--muted); margin-bottom:0.85rem;">
+          Powered by Netlify Functions (<span class="mono">netlify/functions/api.mjs</span>). Test live endpoints directly:
+        </p>
+        <table>
+          <tbody>
+            <tr><td class="mono">GET /api/health</td><td><a href="/api/health" target="_blank" style="color:var(--cyan);">Open JSON &rarr;</a></td></tr>
+            <tr><td class="mono">POST /api/score</td><td style="color:var(--muted);">Real-time single transaction score</td></tr>
+            <tr><td class="mono">POST /api/score/batch</td><td style="color:var(--muted);">Sequential batch scoring</td></tr>
+          </tbody>
+        </table>
+        <pre id="raw-json" class="mono" style="margin-top:0.85rem; background:#050811; border:1px solid var(--border); border-radius:0.65rem; padding:0.8rem; font-size:0.74rem; color:#cbd5e1; max-height:210px; overflow:auto;">{}</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY_HISTORY = 'paywatch_history_v1';
+    const STORAGE_KEY_FLAGGED = 'paywatch_flagged_v1';
+
+    let userHistories = JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY) || '{}');
+    let flaggedQueue = JSON.parse(localStorage.getItem(STORAGE_KEY_FLAGGED) || '[]');
+    let txCounter = 1002;
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(userHistories));
+      localStorage.setItem(STORAGE_KEY_FLAGGED, JSON.stringify(flaggedQueue));
+    }
+
+    function resetDemoState() {
+      userHistories = {};
+      flaggedQueue = [];
+      saveState();
+      renderFlaggedTable();
+      runPreset('normal');
+    }
+
+    async function checkHealth() {
+      try {
+        const res = await fetch('/api/health');
+        if (res.ok) {
+          const data = await res.json();
+          document.getElementById('api-status').innerText = `API ${data.status} (v${data.version})`;
+        }
+      } catch {
+        document.getElementById('api-status').innerText = 'Local Demo Mode';
+      }
+    }
+
+    async function submitTransaction(tx) {
+      const sender = tx.sender_id;
+      const history = userHistories[sender] || [];
+
+      const res = await fetch('/api/score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ transaction: tx, history })
+      });
+      const result = await res.json();
+
+      if (!userHistories[sender]) userHistories[sender] = [];
+      userHistories[sender].push(tx);
+      if (userHistories[sender].length > 50) userHistories[sender].shift();
+
+      if (['medium', 'high', 'critical'].includes(result.risk_level)) {
+        if (!flaggedQueue.some(f => f.transaction_id === result.transaction_id)) {
+          flaggedQueue.unshift({
+            ...result,
+            sender_id: tx.sender_id,
+            amount: tx.amount,
+            review_status: 'pending'
+          });
+        }
+      }
+      saveState();
+      renderScore(result);
+      renderFlaggedTable();
+      return result;
+    }
+
+    function renderScore(res) {
+      document.getElementById('res-txid').innerText = res.transaction_id;
+      const scoreEl = document.getElementById('res-score');
+      scoreEl.innerText = res.fraud_score;
+
+      const riskEl = document.getElementById('res-risk');
+      riskEl.innerText = res.risk_level.toUpperCase();
+      riskEl.className = `pill risk-${res.risk_level}`;
+
+      const colors = { low: '#34d399', medium: '#fbbf24', high: '#fb923c', critical: '#fb7185' };
+      scoreEl.style.color = colors[res.risk_level] || '#22d3ee';
+
+      document.getElementById('res-decision').innerText = res.decision;
+
+      const reasonsEl = document.getElementById('res-reasons');
+      if (res.reasons && res.reasons.length) {
+        reasonsEl.innerHTML = res.reasons.map(r => `<span class="reason-chip">${r}</span>`).join('');
+      } else {
+        reasonsEl.innerHTML = '<span class="reason-chip">CLEAN_TRANSACTION</span>';
+      }
+
+      const b = res.detector_breakdown || {};
+      updateLayer('l1', b.iqr);
+      updateLayer('l2', b.isolation_forest);
+      updateLayer('l3', b.timeseries);
+
+      document.getElementById('raw-json').innerText = JSON.stringify(res, null, 2);
+    }
+
+    function updateLayer(prefix, info) {
+      if (!info) return;
+      const flagEl = document.getElementById(`${prefix}-flag`);
+      flagEl.innerText = info.flagged ? 'FLAGGED' : 'OK';
+      flagEl.style.color = info.flagged ? '#fb7185' : '#34d399';
+      const pct = Math.round((info.score || 0) * 100);
+      const bar = document.getElementById(`${prefix}-bar`);
+      bar.style.width = `${pct}%`;
+      bar.style.background = info.flagged ? '#f43f5e' : '#10b981';
+      document.getElementById(`${prefix}-score`).innerText = (info.score || 0).toFixed(2);
+    }
+
+    function renderFlaggedTable() {
+      document.getElementById('flagged-count').innerText = `${flaggedQueue.length} flagged`;
+      const tbody = document.getElementById('flagged-tbody');
+      if (!flaggedQueue.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted); text-align:center;">No flagged transactions yet. Try Midnight Takeover or Velocity Burst above.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = flaggedQueue.slice(0, 12).map((item, idx) => `
+        <tr>
+          <td class="mono">${item.transaction_id}</td>
+          <td class="mono">${item.sender_id}</td>
+          <td>₹${Number(item.amount).toLocaleString()}</td>
+          <td class="mono"><strong>${item.fraud_score}</strong></td>
+          <td><span class="pill risk-${item.risk_level}">${item.risk_level}</span></td>
+          <td class="mono">${item.review_status}</td>
+          <td>
+            <button class="btn-sm btn-fraud" onclick="reviewTx(${idx}, 'confirmed_fraud')">Fraud</button>
+            <button class="btn-sm btn-fp" onclick="reviewTx(${idx}, 'false_positive')">Safe</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function reviewTx(idx, status) {
+      flaggedQueue[idx].review_status = status;
+      saveState();
+      renderFlaggedTable();
+    }
+
+    function fillForm(tx) {
+      document.getElementById('f-txid').value = tx.transaction_id;
+      document.getElementById('f-amount').value = tx.amount;
+      document.getElementById('f-sender').value = tx.sender_id;
+      document.getElementById('f-receiver').value = tx.receiver_id;
+      document.getElementById('f-ts').value = tx.timestamp;
+      document.getElementById('f-location').value = tx.location;
+      document.getElementById('f-device').value = tx.device_type;
+      document.getElementById('f-channel').value = tx.upi_channel;
+      document.getElementById('f-cat').value = tx.merchant_category;
+      document.getElementById('f-type').value = tx.transaction_type;
+    }
+
+    function scoreFormTransaction() {
+      const tx = {
+        transaction_id: document.getElementById('f-txid').value,
+        amount: parseFloat(document.getElementById('f-amount').value),
+        sender_id: document.getElementById('f-sender').value,
+        receiver_id: document.getElementById('f-receiver').value,
+        timestamp: document.getElementById('f-ts').value,
+        location: document.getElementById('f-location').value,
+        device_type: document.getElementById('f-device').value,
+        upi_channel: document.getElementById('f-channel').value,
+        merchant_category: document.getElementById('f-cat').value,
+        transaction_type: document.getElementById('f-type').value
+      };
+      submitTransaction(tx);
+      document.getElementById('f-txid').value = `TXN_LIVE_${txCounter++}`;
+    }
+
+    function runPreset(kind) {
+      const presets = {
+        normal: {
+          transaction_id: `TXN_NORMAL_${txCounter++}`,
+          timestamp: '2026-10-08T14:30:00+05:30',
+          sender_id: 'U_1042',
+          receiver_id: 'M_105',
+          amount: 280,
+          merchant_category: 'groceries',
+          transaction_type: 'P2M',
+          location: 'Mumbai',
+          device_type: 'Android',
+          upi_channel: 'QR'
+        },
+        elevated: {
+          transaction_id: `TXN_REVIEW_${txCounter++}`,
+          timestamp: '2026-10-08T15:45:00+05:30',
+          sender_id: 'U_1042',
+          receiver_id: 'U_1088',
+          amount: 3500,
+          merchant_category: 'P2P',
+          transaction_type: 'P2P',
+          location: 'Mumbai',
+          device_type: 'Android',
+          upi_channel: 'app'
+        },
+        takeover: {
+          transaction_id: `TXN_FRAUD_${txCounter++}`,
+          timestamp: '2026-10-08T02:14:00+05:30',
+          sender_id: 'U_1042',
+          receiver_id: 'U_DRAIN_99',
+          amount: 75000,
+          merchant_category: 'P2P',
+          transaction_type: 'P2P',
+          location: 'Nashik',
+          device_type: 'web',
+          upi_channel: 'intent_link'
+        }
+      };
+      const tx = presets[kind];
+      fillForm(tx);
+      submitTransaction(tx);
+    }
+
+    async function runBurstAttack() {
+      for (let i = 1; i <= 3; i++) {
+        const tx = {
+          transaction_id: `TXN_BURST_${txCounter++}`,
+          timestamp: `2026-10-08T16:0${i}:00+05:30`,
+          sender_id: 'U_BURST_ATTACK',
+          receiver_id: 'U_MULE_12',
+          amount: 15000,
+          merchant_category: 'P2P',
+          transaction_type: 'P2P',
+          location: 'Pune',
+          device_type: 'Android',
+          upi_channel: 'app'
+        };
+        fillForm(tx);
+        await submitTransaction(tx);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      checkHealth();
+      renderFlaggedTable();
+      runPreset('normal');
+    });
+  </script>
+</body>
+</html>
